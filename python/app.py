@@ -63,12 +63,24 @@ class EnergyApp(tk.Tk):
                                                        tk.StringVar(value="4"),
                                                        tk.StringVar(value="2"))
         self.var_thr = tk.StringVar(value="350")
-        self._entry(sel, "Filas (a)", self.var_rows)
-        self._entry(sel, "Columnas (vacio = todas)", self.var_cols)
-        self._entry(sel, "Inicio (b)", self.var_start)
-        self._entry(sel, "Fin (b, excluido)", self.var_stop)
-        self._entry(sel, "Paso (b)", self.var_step)
-        self._entry(sel, "Umbral [W] (c)", self.var_thr)
+
+        # Campos de parametros: cada uno se muestra solo en los modos que lo usan.
+        self.fields_box = ttk.Frame(sel)
+        self.fields_box.pack(fill=tk.X, pady=(4, 0))
+        f_rows = self._entry(self.fields_box, "Filas", self.var_rows)
+        f_start = self._entry(self.fields_box, "Inicio", self.var_start)
+        f_stop = self._entry(self.fields_box, "Fin (excluido)", self.var_stop)
+        f_step = self._entry(self.fields_box, "Paso", self.var_step)
+        f_thr = self._entry(self.fields_box, "Filtro: umbral [W]", self.var_thr)
+        f_cols = self._entry(self.fields_box, "Columnas (vacio = todas)", self.var_cols)
+        self.mode_fields = {
+            "all": [],
+            "rc": [f_rows, f_cols],
+            "slice": [f_start, f_stop, f_step, f_cols],
+            "mask": [f_thr, f_cols],
+        }
+        self.var_mode.trace_add("write", lambda *_: self._update_fields())
+        self._update_fields()
 
         ttk.Button(left, text="Calcular seleccion", command=self.on_compute).pack(fill=tk.X, pady=(8, 2))
         row = ttk.Frame(left)
@@ -88,11 +100,19 @@ class EnergyApp(tk.Tk):
         self.canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
 
     @staticmethod
-    def _entry(parent, label, var) -> None:
+    def _entry(parent, label, var) -> ttk.Frame:
         f = ttk.Frame(parent)
         f.pack(fill=tk.X, pady=1)
         ttk.Label(f, text=label, width=22).pack(side=tk.LEFT)
         ttk.Entry(f, textvariable=var, width=12).pack(side=tk.LEFT, fill=tk.X, expand=True)
+        return f
+
+    def _update_fields(self) -> None:
+        """Muestra solo los campos que usa el modo de seleccion activo."""
+        for frame in self.fields_box.winfo_children():
+            frame.pack_forget()
+        for frame in self.mode_fields.get(self.var_mode.get(), []):
+            frame.pack(fill=tk.X, pady=1)
 
     # -------------------------------------------------------------- eventos
     def on_load(self) -> None:
